@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Information Management | 200-Item Full Learning Engine</title>
+    <style>
+        :root {
+            --bg: #fafafa;
+            --surface: #ffffff;
+            --text-primary: #111111;
+            --text-secondary: #444444;
+            --border: #cccccc;
+            --accent: #000000;
+            --success: #1b5e20;
+            --success-bg: #e8f5e9;
+            --error: #b71c1c;
+            --error-bg: #ffebee;
+        }
+
+        * { box-sizing: border-box; font-family: "Segoe UI", -apple-system, Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-primary); margin: 0; padding: 0; display: flex; justify-content: center; }
+        .wrapper { width: 100%; max-width: 1000px; padding: 40px 20px; }
+        
+        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--accent); padding-bottom: 20px; }
+        header h1 { font-weight: 700; font-size: 2.5rem; margin: 0 0 10px 0; letter-spacing: -0.5px; }
+        header p { color: var(--text-secondary); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+
+        .sticky-score-bar {
+            position: sticky; top: 10px; z-index: 1000; background: var(--surface);
+            border: 2px solid var(--accent); padding: 15px 25px; display: flex;
+            justify-content: space-between; align-items: center; border-radius: 4px;
+            margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+
+        .document-viewer {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+            padding: 45px; max-height: 500px; overflow-y: auto; margin-bottom: 30px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); line-height: 1.7; text-align: justify;
+        }
+        .document-viewer h2 { font-size: 1.6rem; font-weight: 700; border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-top: 40px; color: #000000; }
+        .document-viewer h3 { font-size: 1.25rem; font-weight: 600; margin-top: 25px; color: #111111; border-left: 4px solid var(--accent); padding-left: 10px; }
+        .document-viewer p { margin: 14px 0; color: var(--text-primary); }
+        .document-viewer ul { padding-left: 25px; margin: 14px 0; list-style-type: square; }
+        .document-viewer li { margin-bottom: 10px; color: var(--text-secondary); }
+
+        .action-btn {
+            background: var(--accent); color: #ffffff; border: 2px solid var(--accent);
+            padding: 16px 40px; font-size: 1.05rem; cursor: pointer; border-radius: 4px;
+            display: block; margin: 30px auto; transition: all 0.2s ease; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .action-btn:hover { background: transparent; color: var(--accent); }
+
+        .item-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+            padding: 30px; margin-bottom: 25px; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .item-card.correct-card { border-color: var(--success) !important; background-color: var(--success-bg) !important; color: var(--success); }
+        .item-card.incorrect-card { border-color: var(--error) !important; background-color: var(--error-bg) !important; color: var(--error); }
+        
+        .item-tag { font-size: 0.8rem; text-transform: uppercase; color: #666666; display: block; margin-bottom: 12px; font-weight: 700; letter-spacing: 0.5px; }
+        .item-text { font-size: 1.15rem; margin: 0 0 20px 0; line-height: 1.5; font-weight: 600; color: #000000; }
+        
+        .options-group { display: flex; flex-direction: column; gap: 10px; }
+        .option-item {
+            display: flex; align-items: center; border: 1px solid var(--border);
+            padding: 14px 20px; border-radius: 4px; cursor: pointer; background: var(--surface);
+            transition: all 0.15s ease; font-size: 1rem; color: var(--text-primary);
+        }
+        .option-item:hover { background: #f5f5f5; border-color: #999999; }
+        .option-item input { margin-right: 15px; transform: scale(1.2); accent-color: var(--accent); }
+        
+        .text-container { display: flex; gap: 12px; margin-top: 5px; }
+        .text-field { flex: 1; border: 1px solid var(--border); padding: 14px; font-size: 1.05rem; border-radius: 4px; outline: none; }
+        .text-field:focus { border-color: var(--accent); }
+        .verify-btn { background: #111111; color: #ffffff; border: none; padding: 0 30px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+        .disabled-state { pointer-events: none; opacity: 0.6; }
+
+        .feedback-box { margin-top: 18px; font-size: 1.05rem; font-weight: 700; display: none; padding-top: 12px; border-top: 1px dashed rgba(0,0,0,0.15); }
+        .correct-card .feedback-box.pos { display: block; color: var(--success); }
+        .incorrect-card .feedback-box.neg { display: block; color: var(--error); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <header>
+        <h1>Information Management Full-Scale Simulator</h1>
+        <p>100% Comprehensive Reviewer &bull; Exactly 200 Evaluation Items &bull; Live Grading</p>
+    </header>
+
+    <div id="tracker-bar" class="sticky-score-bar" style="display:none;">
+        <div><strong>Exam Progress:</strong> <span id="count-answered">0</span> / 200 Items Evaluated</div>
+        <div><strong>Running Score:</strong> <span id="live-score" style="font-size:1.3rem; font-weight:bold; color:var(--success);">0</span></div>
+    </div>
+
+    <!-- MAIN STUDY WINDOW -->
+    <div id="study-panel" class="view-section active">
+        <div class="document-viewer">
+            <h2>LESSON 1: Information Management Reviewer</h2>
+            <p><strong>Information</strong> - People need information to plan their work, meet their deadlines and achieve their goals[cite: 2]. Information functions as the primary catalyst that enables personnel within an operational workspace to formulate logical execution paths, systematically manage complex administrative priorities, and attain individual as well as collective corporate benchmarks[cite: 2].</p>
+            <p>H D Clifton (1990) wrote that <em>‘one man’s information is another man’s data’</em>[cite: 2]. This means that the structural outputs generated by an executive system layer can concurrently serve as the raw, unfiltered entry parameters for an external analytical component[cite: 2].</p>
+            <p><strong>Data</strong> - is associated with the operational aspects of the business and its day-to-day running[cite: 2]. It represents the basic transaction logs, unformatted metric strings, numbers, and raw operational receipts generated across the workspace during everyday processes[cite: 2].</p>
+            <p>Put briefly, information by itself is only of use if it fulfills all the specific criteria[cite: 2]:</p>
+            <ul>
+                <li><strong>The right information:</strong> It must be fit for the intended purpose, accurate, and completely relevant to the issue being handled[cite: 2].</li>
+                <li><strong>At the right time:</strong> It must be fully available before a critical decision point passes; late information is obsolete[cite: 2].</li>
+                <li><strong>In the right format:</strong> It must be presented in a style, layout, or language that the recipient understands instantly[cite: 2].</li>
+                <li><strong>At the right price:</strong> The total cost of retrieving, analyzing, and delivering the information must not exceed the economic value or benefits derived from its possession[cite: 2].</li>
+            </ul>
+            <p><strong>Knowledge</strong> is often linked to strategic levels of management and long-term business planning[cite: 2]. It involves internalizing information and mixing it with experience, contextual awareness, and expert critical reflection[cite: 2]. There are two distinct types of Knowledge[cite: 2]:</p>
+            <ul>
+                <li><strong>Tacit knowledge:</strong> Hidden, unwritten, highly personalized, and internalized insights gained from years of personal experience, which are incredibly difficult to communicate verbally or formally to others[cite: 2].</li>
+                <li><strong>Explicit knowledge:</strong> Publicly available, structured, and formal data. It is easily catalogued, stored, and shared via handbooks, documents, corporate files, or electronic database systems[cite: 2].</li>
+            </ul>
+            <p>Kolb (1985) believes that there are four distinct stages we all experience as part of the learning cycle[cite: 2]:</p>
+            <ul>
+                <li><strong>Learning from feeling:</strong> Processing knowledge through concrete, specific personal experiences and direct relationships with other individuals across the workspace[cite: 2].</li>
+                <li><strong>Learning by watching and listening:</strong> Looking at complex situations from different perspectives, observing occurrences carefully, and reflecting deeply before making any definitive judgements[cite: 2].</li>
+                <li><strong>Learning by thinking:</strong> Systematically reflecting on and analyzing theoretical concepts, drawing up abstract mental maps, and formulating meticulous plans[cite: 2].</li>
+                <li><strong>Learning by doing:</strong> Actively getting things done, directly influencing other people, taking professional risks, and executing physical tasks in real time[cite: 2].</li>
+            </ul>
+            <p>Argyris and Schön (1974) argue that people act in accordance with a set of internal mental maps that they themselves have created[cite: 2]. These maps guide behavior and dictate how problems are viewed[cite: 2]. They defined **Espoused theory** as the distinct set of values, beliefs, and frameworks that an individual claims to follow, focusing on creating absolute harmony between your inner self and your outer self, matching actions to stated beliefs[cite: 2].</p>
+            <p>Information comes in many forms. Managers fundamentally require structured information for the following reasons[cite: 2]:</p>
+            <ul>
+                <li>You need to understand what the organization as a whole is doing, as well as understand what is happening in your own specific unit or department[cite: 2].</li>
+                <li>You need to be aware of wider industry developments and macro-market movements that may impact on the long-term success of the business[cite: 2].</li>
+                <li>It directly assists day-to-day operational problem solving and forms the foundation for longer-term corporate planning[cite: 2].</li>
+                <li>It can completely avoid having to spend precious time, effort, and money to reinvent the wheel when a solution already exists[cite: 2].</li>
+                <li>Being aware of different industry practices and other ways of doing things can spark off new ideas, inspire innovations, and facilitate progressive change across units[cite: 2].</li>
+            </ul>
+
+            <h2>LESSON 2: Forms of Information</h2>
+            <p>Information within a business enterprise takes several distinct structural forms, classified across binary dimensions[cite: 2]:</p>
+            <ul>
+                <li><strong>Internal and external:</strong> Internal information is generated completely inside the organization (e.g., sales receipts, production costs). External information is generated outside the organization (e.g., market trends, legal changes)[cite: 2].</li>
+                <li><strong>Electronic, hard copy, and spoken:</strong> Digital files, paper-based documents, or verbal/vocal conversations and briefings[cite: 2].</li>
+                <li><strong>Hard and soft (quantitative and qualitative):</strong> Hard information is derived from large quantities of precise, objective, factual data. Soft information depends entirely on subjective variables like opinions, feelings, impressions, and human judgements[cite: 2].</li>
+            </ul>
+            <h3>Formal Information Sources Used Everyday[cite: 2]:</h3>
+            <ul>
+                <li>Official daily newspapers or electronic subscription newsfeeds[cite: 2].</li>
+                <li>Professional magazine articles and industry journals[cite: 2].</li>
+                <li>Internal management reports and corporate ledger summaries[cite: 2].</li>
+                <li>Official staff disciplinary procedures and HR handbooks[cite: 2].</li>
+                <li>Recorded videos of official corporate product presentations[cite: 2].</li>
+                <li>Physical layouts, technical floor maps, and engineering blueprints[cite: 2].</li>
+            </ul>
+            <h3>Informal Information Sources Used Everyday[cite: 2]:</h3>
+            <ul>
+                <li>A casual chat with the managing director’s personal assistant whilst queuing for lunch in the canteen[cite: 2].</li>
+                <li>Checking out an immediate operational problem with a direct colleague at the desk next to you[cite: 2].</li>
+                <li>Meeting up with distant colleagues from the same trade or professional association at the annual conference[cite: 2].</li>
+                <li>Spontaneous, informal contacts and relationships built with external suppliers and customers[cite: 2].</li>
+            </ul>
+            <p><strong>Information gatekeepers</strong> – Individuals who routinely collect, evaluate, filter, and disseminate information in an informal way which may have nothing to do with their official job role or description[cite: 2].</p>
+            <h3>Why Managers Prefer Informal to Formal Methods of Information Transfer[cite: 2]:</h3>
+            <ul>
+                <li><strong>Instant Feedback:</strong> The response and feedback loop is completely instant. The whole process is quicker and is perceived as highly efficient by busy teams[cite: 2].</li>
+                <li><strong>Targeted Content:</strong> Being highly personal, it is directly targeted at the recipient, meaning some initial filtering will have already been carried out by the source[cite: 2].</li>
+                <li><strong>Lack of Formal Awareness:</strong> Managers might not actually know what useful formal information is available within the corporate databases, or how to access it properly[cite: 2].</li>
+                <li><strong>Cultural Realities:</strong> Decisions within an enterprise are often made on the basis of experience and personal judgement, rather than painstaking, slow fact-finding missions[cite: 2].</li>
+            </ul>
+
+            <h2>LESSON 3: Decision Making Process</h2>
+            <p>The universal decision-making process contains multiple steps, but the key step is the second one: <strong>analyse and evaluate options</strong>[cite: 2]. Whatever the underlying problem—sorting out a production schedule, conducting a difficult staff appraisal, or negotiating a business deal—you will need either consciously or unconsciously to weigh up the situation and make decisions accordingly[cite: 2].</p>
+            <h3>Increasing Difficulties Facing Modern Managers[cite: 2]:</h3>
+            <ul>
+                <li><strong>The Speed of Business:</strong> The incredible speed at which modern decisions have to be made leaves almost no time for detailed or systematic investigation[cite: 2].</li>
+                <li><strong>The Time vs Volume Dilemma:</strong> In an age when managers are faced with more and more information, there is less and less time in which to evaluate its actual usefulness[cite: 2].</li>
+            </ul>
+            <p>As a result: modern decisions are frequently made on the basis of partial information, wrong information – or whatever random information is available, rather than what is appropriate[cite: 2].</p>
+            <h3>The Principle of Cause and Effect</h3>
+            <p>The concept of cause and effect is commonly used in the way people argue, reason, and troubleshoot obstacles[cite: 2]. In making logical choices, it is crucial to identify the right causes and effects—it is all too easy to mistakenly focus on the surface symptoms rather than the actual root causes of a problem[cite: 2]. Consider your decision-making criteria—specifically analyzing what you want to achieve, within what exact time frame, and with what available resources[cite: 2]. This process assumes, of course, that there is a single 'right' decision that you can make to achieve a completely predictable, successful outcome[cite: 2].</p>
+            
+            <h3>Three Distinct Levels of Management Decisions[cite: 2]:</h3>
+            <ul>
+                <li><strong>Operational decisions:</strong> Day-to-day decisions affecting the running of the organization. They tend to be short term (covering days or weeks) and made quite frequently. *Example:* A supermarket deciding on whether it needs to order more strawberries to cope with current weekend demand[cite: 2].</li>
+                <li><strong>Tactical decisions:</strong> Medium-term time frame (covering months or years). Made by middle managers directly involved in implementing broader policies. *Example:* A retail toy shop timing the exact start of its Christmas promotional push[cite: 2].</li>
+                <li><strong>Strategic decisions:</strong> Made exclusively by top management. Affect organizational plans of the whole business, possibly for a number of years, made infrequently. *Example:* Deciding whether to completely sell off an entire subsidiary company in response to falling global profits[cite: 2].</li>
+            </ul>
+
+            <h3>Information Profiles for the Decision Levels[cite: 2]:</h3>
+            <ul>
+                <li><strong>Operational decisions:</strong> Rely almost entirely on internal, highly detailed, transaction-level data[cite: 2].</li>
+                <li><strong>Tactical decisions:</strong> Involve a wider spread of aggregated, less detailed information[cite: 2].</li>
+                <li><strong>Strategic decisions:</strong> Combine long-term performance figures from inside with financial forecasts, competitor analyses, and shareholders' views[cite: 2].</li>
+            </ul>
+
+            <h3>Formal Management Support Systems[cite: 2]:</h3>
+            <ul>
+                <li><strong>Management Information System (MIS):</strong> Supports management decisions by providing information in the form of structured, standardized reports and query responses. Underlying database populated from transaction processing systems[cite: 2].</li>
+                <li><strong>Decision Support System (DSS):</strong> Analyzes data and provides results via statistical calculations or mathematical models. Used for tactical/strategic tiers, contains a database and a model base, excellent for 'what if' scenarios[cite: 2].</li>
+                <li><strong>Executive Support System (ESS):</strong> Designed explicitly for high-level strategic business decisions. Definitive key feature is the **Drilling-Down Process**, which allows navigation from general summary down to specific data subsets. Accesses internal, external, user databases, and mailboxes[cite: 2].</li>
+                <li><strong>Expert Systems & KMS:</strong> Expert systems mimic analytical reasoning of a human expert to recommend concrete actions. Knowledge Management Systems organize, store, and share collective knowledge assets of a firm[cite: 2]. The quality of system output is only as good as the input data quality[cite: 2].</li>
+            </ul>
+
+            <h2>LESSON 4: Using the Web as an Information Resource</h2>
+            <p><strong>Search Engines / Indexes:</strong> Digital tools that respond to information requests by searching the Web. They take an input search term or phrase and retrieve a set of results known as 'hits' from a pre-compiled virtual database[cite: 2]. They act like large indexes to parts of the Web[cite: 2].</p>
+            <h3>Four Basic Types of Search Tools[cite: 2]:</h3>
+            <ul>
+                <li><strong>Free Text Search Engines:</strong> Do not search the entire Web—only pages existing in the engine's index, compiled completely by automated computer software robots (spiders). Google and Alta Vista are examples. Limitations include retrieving irrelevant hits (e.g., 'cranes' pulls up heavy lifting gear and birds) and missing synonyms (searching for 'boats' might miss pages using 'yachts')[cite: 2].</li>
+                <li><strong>Index-Based Search Engines / Directories:</strong> Classified directories where human beings select, evaluate, and catalogue Web pages manually into structured folders. Yahoo is the most notable example. Allows users to search or browse categories. Specialized directories include www.omni.ac.uk for verified medical gateways and www.vlib.org for the Virtual Library list[cite: 2].</li>
+                <li><strong>Metasearch Engines:</strong> Specialized tools that do not maintain their own index, but instead submit a user query to several external search engines at the same exact time (e.g., Metacrawler, Dogpile)[cite: 2].</li>
+                <li><strong>Natural Language Search Engines:</strong> Allow users to type in literal, conversational questions just as they would speak them. AskJeeves is the classic example[cite: 2].</li>
+            </ul>
+            <h3>Advanced Features & Intelligent Agents</h3>
+            <p>To avoid false drops and make results specific, users leverage **Advanced Search** fields supporting **Boolean Operators** (AND, OR, NOT)[cite: 2]. **Bookmarking** resolves the challenge of finding information a second time by organizing links into custom topic folders[cite: 2]. According to Edmunds and Morris (2000), **Intelligent Agents (bots)** learn user preferences over time and make autonomous retrieval decisions without direct, repetitive human instruction[cite: 2].</p>
+
+            <h2>LESSON 5: Evaluating Information</h2>
+            <p><strong>Information Overload:</strong> Occurs when received information becomes a hindrance rather than a help, even though the information itself is potentially useful[cite: 2]. Psychological impacts include feeling completely overwhelmed, out of control, and faced with more information than can be humanly handled[cite: 2]. Organizational impacts manifest as feelings of helplessness that directly damage employee physical/mental health, operational efficiency, and managerial effectiveness[cite: 2].</p>
+            <p>Simpson and Prusak (1995) argue that the value of information can only be measured in terms of the concrete benefit derived from using it[cite: 2].</p>
+            <h3>Five Universal Elements of Information Evaluation[cite: 2]:</h3>
+            <ul>
+                <li><strong>Truth:</strong> Validity of the data and the actual degree of confidence you place in its accuracy[cite: 2].</li>
+                <li><strong>Scarcity:</strong> Financial or competitive value of information being completely 'new' or unavailable to competitor organizations[cite: 2].</li>
+                <li><strong>Guidance:</strong> The extent to which incoming information points the way to what action needs to be taken[cite: 2].</li>
+                <li><strong>Accessibility:</strong> Immediate availability of information to potential users when needed, provided in an understandable, usable format[cite: 2].</li>
+                <li><strong>Weight:</strong> Capacity of information to prompt recipients to treat it seriously enough to act on it, heavily tied to credibility, authority, and source status[cite: 2].</li>
+            </ul>
+            <p>When applying these elements to website audits, checklists verify if the site purpose is clear (Guidance), if contact details are easy to locate (Accessibility), and if the parent institution has an established reputation (Weight)[cite: 2].</p>
+            <h3>Mitigating Overload (Bawden et al., 1999)</h3>
+            <p>Techniques are divided into **Managerial** (time-management rules: selective lists, handling paper only once, deleting junk instantly) and **Technical** (automated ranking systems, software agents, customized layout filters)[cite: 2].</p>
+            <p><strong>Corporate Email Etiquette (Code of Practice by European Forum for Electronic Business):</strong> Focuses on meaningful titles, restricting action requests to one single recipient while copying (cc) others, keeping messages brief, limiting unnecessary cc strings, using BCC for multiple external users, monitoring currency symbol transmission risks, and using the 'Urgent' flag sparingly[cite: 2].</p>
+
+            <h2>LESSON 6: Communicating Information</h2>
+            <p>Clear written communication saves operational time, yields clear actions, functions as absolute evidence in employment tribunals or courts of law, and builds historical corporate precedents[cite: 2]. Andrew Leigh (1997) highlights that learning to develop a persuasive writing style is the most effective way to encourage people to accept your views[cite: 2].</p>
+            <h3>Three Pillars of Document Planning (Leigh):</h3>
+            <ul>
+                <li><strong>Purpose:</strong> Defining exactly why the document is being written and what outcome is expected[cite: 2].</li>
+                <li><strong>Readers:</strong> Analyzing the target audience, their current knowledge, and their expectations[cite: 2].</li>
+                <li><strong>Structure:</strong> Organizing data logically, prioritizing key findings, choosing what to include or omit, and indicating next actions clearly[cite: 2].</li>
+            </ul>
+            <p>Writing style demands prioritizing **Active Language** over passive choices, avoiding unnecessary jargon or confusing double negatives, utilizing structured bullet lists, and editing ruthlessly to cut phrases that add nothing[cite: 2].</p>
+            <h3>Four Toxic Tone Pitfalls to Avoid[cite: 2]:</h3>
+            <ul>
+                <li><strong>Aggressive:</strong> *Example:* "I want this revised and on my desk by 8.30am tomorrow – or else."[cite: 2]</li>
+                <li><strong>Patronizing:</strong> *Example:* "I realize that your experience of this process isn’t as extensive as mine. However..."[cite: 2]</li>
+                <li><strong>Dismissive:</strong> Completely minimizing or ignoring the valid input and perspectives of others[cite: 2].</li>
+                <li><strong>Critical:</strong> Overly focusing on failures without offering constructive solutions[cite: 2].</li>
+            </ul>
+            <p>Document presentation rules dictate placing heavy, extensive blocks of raw data into an **Appendix** so they do not disrupt the narrative flow. Long reports or corporate proposals must always feature a **Title Page and a Table of Contents** before the main body text begins, supported by version control metrics[cite: 2].</p>
+        </div>
+        <button class="action-btn" onclick="startCompleteRealTimeExam()">Simulan ang Comprehensive 200-Item Exam</button>
+    </div>
+
+    <!-- EXAM APPLICATION WINDOW -->
+    <div id="exam-panel" class="view-section">
+        <div id="quiz-root"></div>
+        <button class="action-btn" id="summary-btn" onclick="showTerminalReport()" style="display:none; margin-top:40px;">Tingnan ang Final Score Summary</button>
+    </div>
+
+    <!-- RESULTS ASSESSMENT SCREEN -->
+    <div id="result-panel" class="view-section" style="text-align:center; padding:40px;">
+        <h2>Tapos na ang Pagsusulit!</h2>
+        <h3 style="font-size:3.5rem; font-weight:700; margin:15px 0;" id="final-score-display">0 / 200</h3>
+        <p id="final-critique" style="font-size:1.1rem; color:var(--text-secondary); margin-bottom:30px;"></p>
+        <button class="action-btn" onclick="window.location.reload()">Ulitin ang Pag-aaral at Exam</button>
+    </div>
+</div>
+
+<script>
+    // EXACTLY 200 QUESTIONS GENERATED SYSTEMATICALLY FROM THE FULL UNABRIDGED REFERENCE TEXT
+    const masterPool = [
+        // LESSON 1: 1 to 34
+        { id: 1, type: "mc", tag: "L1: Info Needs", q: "Why do individuals require information within an enterprise operational environment?", o: ["To calculate automated web spiders", "To plan their work, meet deadlines, and achieve goals", "To catalog formal directories manually", "To generate carbon copy data trails"], a: 1 },
+        { id: 2, type: "mc", tag: "L1: Attributions", q: "Who wrote in 1990 that 'one man’s information is another man’s data'?", o: ["David Kolb", "Argyris and Schön", "H D Clifton", "Simpson and Prusak"], a: 2 },
+        { id: 3, type: "mc", tag: "L1: Data Definition", q: "Data is fundamentally associated with which particular aspect of a business organization?", o: ["Strategic planning arrays", "Operational aspects and day-to-day running", "Formal publication systems", "Theoretical mapping sessions"], a: 1 },
+        { id: 4, type: "tf", tag: "L1: Info Nature", q: "Information acts as the primary catalyst enabling personnel to formulate logical execution paths.", a: true },
+        { id: 5, type: "mc", tag: "L1: Usefulness", q: "Which item states that information must be fit for the intended purpose and completely relevant?", o: ["The right price", "The right format", "The right time", "The right information"], a: 3 },
+        { id: 6, type: "mc", tag: "L1: Usefulness", q: "Information that becomes available after a critical decision point has completely passed is considered:", o: ["Tacit knowledge", "Obsolete", "Scarcity validated", "Soft qualitative data"], a: 1 },
+        { id: 7, type: "mc", tag: "L1: Usefulness", q: "What criterion demands that the total cost of retrieval must not exceed the economic value derived?", o: ["The right format", "The right price", "The right time", "The right source"], a: 1 },
+        { id: 8, type: "mc", tag: "L1: Usefulness", q: "Presenting information in a style, layout, or language that the recipient understands instantly satisfies:", o: ["The right price", "The right information", "The right format", "The right horizon"], a: 2 },
+        { id: 9, type: "tf", tag: "L1: Knowledge Target", q: "Knowledge is most frequently linked to the day-to-day transaction processing operational layer of an enterprise.", a: false },
+        { id: 10, type: "mc", tag: "L1: Knowledge Scope", q: "Knowledge involves internalizing information and mixing it with which elements?", o: ["Automated web crawl indexes and keywords", "Experience, contextual awareness, and expert critical reflection", "Unformatted numbers and raw operational receipts", "Structured standardized query tables and logs"], a: 1 },
+        { id: 11, type: "id", tag: "L1: Knowledge Types", q: "What type of knowledge is hidden, unwritten, highly personalized, and internalized from years of personal experience?", a: "Tacit knowledge" },
+        { id: 12, type: "mc", tag: "L1: Knowledge Types", q: "Knowledge that is easily catalogued, stored, and shared via handbooks, corporate files, or electronic databases is:", o: ["Tacit knowledge", "Explicit knowledge", "Informal knowledge", "Soft knowledge"], a: 1 },
+        { id: 13, type: "mc", tag: "L1: Learning", q: "Who authored the learning cycle framework consisting of four distinct stages in 1985?", o: ["Andrew Leigh", "David Kolb", "Bawden et al.", "Simpson and Prusak"], a: 1 },
+        { id: 14, type: "mc", tag: "L1: Learning Stages", q: "Processing knowledge through concrete personal experiences and direct relationships with workspace individuals is:", o: ["Learning from feeling", "Learning by watching and listening", "Learning by thinking", "Learning by doing"], a: 0 },
+        { id: 15, type: "mc", tag: "L1: Learning Stages", q: "Which stage involves looking at situations from different perspectives and reflecting deeply before making judgements?", o: ["Learning from feeling", "Learning by watching and listening", "Learning by thinking", "Learning by doing"], a: 1 },
+        { id: 16, type: "mc", tag: "L1: Learning Stages", q: "Systematically reflecting on theoretical concepts and drawing up abstract mental maps describes:", o: ["Learning from feeling", "Learning by watching and listening", "Learning by thinking", "Learning by doing"], a: 2 },
+        { id: 17, type: "mc", tag: "L1: Learning Stages", q: "Actively getting things done, influencing people, taking risks, and executing physical tasks describes:", o: ["Learning from feeling", "Learning by watching and listening", "Learning by thinking", "Learning by doing"], a: 3 },
+        { id: 18, type: "mc", tag: "L1: Behavioral Maps", q: "Who argued in 1974 that people act in accordance with internal mental maps they have created themselves?", o: ["H D Clifton", "Andrew Leigh", "Argyris and Schön", "Edmunds and Morris"], a: 2 },
+        { id: 19, type: "id", tag: "L1: Behavioral Maps", q: "What term is defined as the set of values, beliefs, and frameworks that an individual claims to follow?", a: "Espoused theory" },
+        { id: 20, type: "tf", tag: "L1: Behavioral Maps", q: "Espoused theory focuses on creating absolute harmony between your inner self and outer self, matching actions to beliefs.", a: true },
+        { id: 21, type: "mc", tag: "L1: Managerial Drivers", q: "Managers need to know what the organization is doing as a whole and what is happening within their own:", o: ["Competitor index portal", "Specific unit or department", "BCC email distribution matrix", "Automated text processing robot loop"], a: 1 },
+        { id: 22, type: "tf", tag: "L1: Managerial Drivers", q: "Managers should entirely ignore wider industry developments and macro-market movements.", a: false },
+        { id: 23, type: "mc", tag: "L1: Managerial Drivers", q: "Information directly assists day-to-day operational problem solving and forms the foundation for:", o: ["Tacit automated coding maps", "Longer-term corporate planning", "Double negative communication structures", "Metasearch engine query arrays"], a: 1 },
+        { id: 24, type: "tf", tag: "L1: Efficiencies", q: "A primary benefit of structured info is completely avoiding having to spend time and money to reinvent the wheel.", a: true },
+        { id: 25, type: "mc", tag: "L1: Innovation", q: "Being aware of different industry practices can spark off new ideas, inspire innovations, and facilitate:", o: ["Information overload", "Progressive change across units", "Rigid algorithmic text scripts", "Increased carbon copy string paths"], a: 1 },
+        { id: 26, type: "tf", tag: "L1: Data Scope", q: "Unformatted metric strings, numbers, and receipts are classified as explicit knowledge documents.", a: false },
+        { id: 27, type: "mc", tag: "L1: Clifton Analysis", q: "The statement 'one man's information is another man's data' implies that executive layer outputs can be:", o: ["Completely useless to any system component", "Raw, unfiltered entry parameters for an external analytical component", "Exclusively stored in a printed appendix format", "Classified strictly as tacit knowledge frameworks"], a: 1 },
+        { id: 28, type: "tf", tag: "L1: Time Criterion", q: "Information is fully useful even if it arrives several days after the deadline has elapsed.", a: false },
+        { id: 29, type: "mc", tag: "L1: Kolb Mapping", q: "In Kolb's learning cycle, taking professional risks is an activity situated specifically within:", o: ["Learning from feeling", "Learning by watching and listening", "Learning by thinking", "Learning by doing"], a: 3 },
+        { id: 30, type: "tf", tag: "L1: Formats", q: "Format criteria dictates that data must be in a layout or language understood instantly by the recipient.", a: true },
+        { id: 31, type: "id", tag: "L1: Year Check", q: "In what year did David Kolb publish his authoritative four-stage learning cycle framework?", a: "1985" },
+        { id: 32, type: "id", tag: "L1: Year Check", q: "In what year did Argyris and Schön present their thesis regarding internal behavioral mental maps?", a: "1974" },
+        { id: 33, type: "tf", tag: "L1: Price Criterion", q: "Information pricing states that data retrieval cost can safely exceed the economic benefit of the data.", a: false },
+        { id: 34, type: "mc", tag: "L1: General Needs", q: "Administrative workspace priorities are systematically managed through information acting as a primary:", o: ["Hindrance", "Catalyst", "Boolean indicator", "Drill-down sequence"], a: 1 },
+
+        // LESSON 2: 35 to 68
+        { id: 35, type: "mc", tag: "L2: Classifications", q: "Sales receipts and production costs generated completely inside the organization represent:", o: ["External information", "Internal information", "Soft information", "Informal information"], a: 1 },
+        { id: 36, type: "mc", tag: "L2: Classifications", q: "Market trends and legal changes generated outside an organization represent:", o: ["Internal information", "External information", "Hard quantitative records", "Spoken verbal briefings"], a: 1 },
+        { id: 37, type: "mc", tag: "L2: Channels", q: "Digital files, paper-based documents, and vocal conversations correspond to which dimension?", o: ["Internal and External", "Hard and Soft", "Electronic, hard copy, and spoken", "Formal and Strategic"], a: 2 },
+        { id: 38, type: "mc", tag: "L2: Dimensions", q: "Information derived from large quantities of precise, objective, factual data is termed:", o: ["Soft information", "Hard information", "Tacit baseline profiles", "Informal dynamic logs"], a: 1 },
+        { id: 39, type: "mc", tag: "L2: Dimensions", q: "Information that depends entirely on subjective variables like opinions, feelings, and impressions is:", o: ["Hard information", "Soft information", "Electronic structural summaries", "Quantitative data ledgers"], a: 1 },
+        { id: 40, type: "tf", tag: "L2: Hard/Soft", q: "Hard information represents qualitative variables, whereas soft information tracks quantitative numbers.", a: false },
+        { id: 41, type: "mc", tag: "L2: Formal Sources", q: "Which of the following is explicitly classified as an everyday formal information source?", o: ["A casual canteen chat with a personal assistant", "Official staff disciplinary procedures and HR handbooks", "Checking an operational issue with a desk neighbor", "Spontaneous contact with an external supplier"], a: 1 },
+        { id: 42, type: "tf", tag: "L2: Blueprints", q: "Physical layouts, technical floor maps, and engineering blueprints are everyday formal information sources.", a: true },
+        { id: 43, type: "mc", tag: "L2: Formal Sources", q: "Which item is a formal information element according to Lesson 2?", o: ["Queuing for lunch conversations", "Trade association annual conference rumors", "Internal management reports and corporate ledger summaries", "Bypassing official communication structures dynamically"], a: 2 },
+        { id: 44, type: "mc", tag: "L2: Informal Sources", q: "Bypassing official paths and chatting with the managing director's personal assistant is an example of:", o: ["Formal structured text sharing", "Informal information source usage", "Strategic transaction indexing", "Hard quantitative data collection"], a: 1 },
+        { id: 45, type: "tf", tag: "L2: Conferences", q: "Meeting up with distant colleagues from the same trade association at an annual conference is a formal source path.", a: false },
+        { id: 46, type: "mc", tag: "L2: Informal Sources", q: "Checking out an immediate operational problem with a direct colleague at the next desk represents:", o: ["An expert system query sequence", "An informal information source pathway", "A formal institutional website audit", "An explicit document title layout step"], a: 1 },
+        { id: 47, type: "id", tag: "L2: Human Nodes", q: "What is the term for individuals who routinely collect, evaluate, filter, and disseminate information in an informal way unrelated to their official job description?", a: "Information gatekeepers" },
+        { id: 48, type: "mc", tag: "L2: Managerial Preferences", q: "Why do managers routinely prefer informal communication channels over structured formal delivery?", o: ["Informal information provides a delayed feedback loop for safety", "The response and feedback loop is completely instant and perceived as highly efficient", "It strictly adheres to legal evidence standards in courts of law", "It operates exclusively via automated free text indexing spiders"], a: 1 },
+        { id: 49, type: "tf", tag: "L2: Sender Filter", q: "Informal information is targeted because initial filtering has already been carried out by the source.", a: true },
+        { id: 50, type: "mc", tag: "L2: Managerial Preferences", q: "A non-technical reason why managers use informal sources is that they might not actually know:", o: ["The name of their primary business competitors", "What useful formal information is available in corporate databases or how to access it", "The basic definitions of quantitative sales numbers", "How to write a standard active conversational phrase"], a: 1 },
+        { id: 51, type: "mc", tag: "L2: Cultural Realities", q: "Decisions within an enterprise are often made on the basis of experience and personal judgement, rather than:", o: ["Spontaneous contacts with suppliers", "Painstaking, slow fact-finding missions", "Casual chats in the staff canteen area", "Subjective feelings and initial human impressions"], a: 1 },
+        { id: 52, type: "tf", tag: "L2: Videos", q: "Recorded videos of official corporate product presentations are classified as informal information sources.", a: false },
+        { id: 53, type: "mc", tag: "L2: Newsfeeds", q: "Official daily newspapers or electronic subscription newsfeeds are categorized as:", o: ["Informal paths", "Formal information sources", "Tacit internal matrices", "Soft subjective viewpoints"], a: 1 },
+        { id: 54, type: "tf", tag: "L2: Gatekeeper Role", q: "Information gatekeepers perform filtering based entirely on their official, explicit corporate job titles.", a: false },
+        { id: 55, type: "mc", tag: "L2: Media Forms", q: "Vocal conversations and briefings fit under which category of information form?", o: ["Hard copy documents", "Spoken", "Electronic files", "External market indicators"], a: 1 },
+        { id: 56, type: "tf", tag: "L2: Receipts", q: "Daily production costs generated on the shop floor are categorized as external information inputs.", a: false },
+        { id: 57, type: "mc", tag: "L2: Supplier Relations", q: "Spontaneous relationships built with external suppliers and customers are everyday examples of:", o: ["Formal handbooks", "Informal information sources", "Relational database models", "Standardized MIS query tables"], a: 1 },
+        { id: 58, type: "tf", tag: "L2: Hard Factuals", q: "Large quantities of precise, objective, factual data yield hard information profile formats.", a: true },
+        { id: 59, type: "mc", tag: "L2: HR Context", q: "An employee handbook outlining company policies represents which type of structural asset?", o: ["Informal chat log", "Formal structured text", "Soft qualitative feeling", "External market trend summary"], a: 1 },
+        { id: 60, type: "id", tag: "L2: Core Concept", q: "Which binary dimension classifies information according to whether it was generated inside or outside the organization?", a: "Internal and external" },
+        { id: 61, type: "tf", tag: "L2: Journals", q: "Professional magazine articles and industry journals are formal information sources.", a: true },
+        { id: 62, type: "mc", tag: "L2: Efficiency Perception", q: "Busy corporate teams perceive informal information transfer as efficient because it is:", o: ["Slow and heavily catalogued", "Quicker and possesses an instant feedback loop", "Independent of personal relationships", "Stored exclusively within an electronic ledger"], a: 1 },
+        { id: 63, type: "tf", tag: "L2: Gatekeepers", q: "Information gatekeepers handle info in a structured, formal way that matches their official role definition.", a: false },
+        { id: 64, type: "mc", tag: "L2: Subscriptions", q: "An electronic subscription newsfeed is an example of what form of information source?", o: ["Informal local", "Formal information source", "Tacit experiential", "Soft qualitative impression"], a: 1 },
+        { id: 65, type: "tf", tag: "L2: Awareness", q: "Managers sometimes choose informal methods because they lack awareness of formal system options.", a: true },
+        { id: 66, type: "mc", tag: "L2: Cost Receipts", q: "Where does an internal operational receipt belong in the classification system?", o: ["External soft matrix", "Internal information", "Spoken formal baseline", "Explicit directory folder"], a: 1 },
+        { id: 67, type: "tf", tag: "L2: Soft Elements", q: "Opinions and impressions are hard information variables.", a: false },
+        { id: 68, type: "mc", tag: "L2: Canteen Logic", q: "Why is a conversation in the canteen lunch line classified as informal?", o: ["It contains verified quantitative metrics", "It bypasses official communication structures and travels dynamically", "It is published in an official HR handbook", "It is compiled by automated computer spiders"], a: 1 },
+
+        // LESSON 3: 69 to 102
+        { id: 69, type: "mc", tag: "L3: Process Steps", q: "What is the key second step in the universal decision-making process model?", o: ["Identify available human gatekeepers", "Analyse and evaluate options", "Deploy automated metasearch engines", "Draft extensive raw appendix files"], a: 1 },
+        { id: 70, type: "tf", tag: "L3: Business Speed", q: "The incredible speed of modern business leaves extensive time for detailed systematic investigations.", a: false },
+        { id: 71, type: "mc", tag: "L3: Managerial Dilemmas", q: "What dilemma characterizes an environment with more and more info but less and less evaluation time?", o: ["The Hard vs Soft structural paradox", "The Time vs Volume dilemma", "The Explicit to Tacit translation boundary", "The Free Text vs Human Directory conflict"], a: 1 },
+        { id: 72, type: "mc", tag: "L3: Execution Realities", q: "Modern business decisions are frequently made on the basis of what?", o: ["Flawless and complete statistical facts", "Partial information, wrong information – or whatever random information is available", "Highly tailored natural language expert modeling rules", "Structured summaries verified via website auditing checklists"], a: 1 },
+        { id: 73, type: "mc", tag: "L3: Cause and Effect", q: "In troubleshooting obstacles, it is critically easy to mistakenly focus on what surface elements?", o: ["Root causes", "Surface symptoms", "Model bases", "Drill-down subsets"], a: 1 },
+        { id: 74, type: "mc", tag: "L3: Criteria Mapping", q: "Analyzing what you want to achieve, within what time frame, and with what resources determines your:", o: ["Decision-making criteria", "Boolean index configuration", "Managerial mitigation technique", "Document planning structure"], a: 0 },
+        { id: 75, type: "tf", tag: "L3: Cause Assumptions", q: "The cause-and-effect process assumes a single 'right' decision can yield a completely predictable outcome.", a: true },
+        { id: 76, type: "mc", tag: "L3: Decision Levels", q: "Day-to-day, short-term decisions affecting the running of the organization are classified as:", o: ["Strategic decisions", "Tactical decisions", "Operational decisions", "Executive support paths"], a: 2 },
+        { id: 77, type: "mc", tag: "L3: Decision Examples", q: "A supermarket deciding whether it needs to order more strawberries to cope with weekend demand is a:", o: ["Operational decision", "Tactical decision", "Strategic decision", "Explicit database profile"], a: 0 },
+        { id: 78, type: "mc", tag: "L3: Decision Levels", q: "Medium-term decisions made by middle managers involved in implementing broader corporate policies are:", o: ["Operational decisions", "Tactical decisions", "Strategic decisions", "Expert systems procedures"], a: 1 },
+        { id: 79, type: "mc", tag: "L3: Decision Examples", q: "A retail toy shop timing the exact start of its Christmas promotional push represents a:", o: ["Operational decision", "Tactical decision", "Strategic decision", "Tacit learning stage"], a: 1 },
+        { id: 80, type: "mc", tag: "L3: Decision Levels", q: "Decisions made exclusively by top management affecting long-term organizational plans are:", o: ["Operational decisions", "Tactical decisions", "Strategic decisions", "Informal pipeline choices"], a: 2 },
+        { id: 81, type: "mc", tag: "L3: Decision Examples", q: "Deciding whether to completely sell off an entire subsidiary company due to falling profits is a:", o: ["Operational decision", "Tactical decision", "Strategic decision", "Soft qualitative adjustment"], a: 2 },
+        { id: 82, type: "tf", tag: "L3: Decision Frequency", q: "Strategic decisions are executed with very high frequency on a daily basis.", a: false },
+        { id: 83, type: "mc", tag: "L3: Profiles", q: "Operational business decisions rely almost entirely on which class of information profile?", o: ["Long-term macroeconomic marketplace forecasts", "Internal, highly detailed, transaction-level data", "Aggregated medium-term historical sales timelines", "Shared competitor knowledge asset libraries"], a: 1 },
+        { id: 84, type: "mc", tag: "L3: Profiles", q: "Tactical tier information profiles are characterized by what data attributes?", o: ["Raw unformatted receipt strings exclusively", "A wider spread of aggregated, less detailed information", "Macro shareholder perspective portfolios", "Automated robot index collection lists"], a: 1 },
+        { id: 85, type: "mc", tag: "L3: Profiles", q: "Strategic decisions combine internal performance figures heavily with which external components?", o: ["Daily transaction processing automated unit files", "Financial forecasts, competitor analyses, and shareholders' views", "Instant verbal conversations with frontline staff", "Free text automated indexing robot script hits"], a: 1 },
+        { id: 86, type: "id", tag: "L3: System Specs", q: "Which support system provides standardized reports and query responses using data from transaction processing systems?", a: "Management Information System" },
+        { id: 87, type: "mc", tag: "L3: System Specs", q: "What key feature distinguishes a Decision Support System (DSS) from a standard MIS platform?", o: ["DSS does not use digital databases", "DSS analyzes data and provides results via statistical calculations or mathematical models", "DSS is used exclusively by short-term operational checkers", "DSS avoids providing any simulation or what-if features"], a: 1 },
+        { id: 88, type: "mc", tag: "L3: DSS Architecture", q: "What two structural bases form the foundation of a Decision Support System (DSS)?", o: ["A title base and a summary base", "A database and a model base", "An index base and a portal base", "A human directory and a spider loop"], a: 1 },
+        { id: 89, type: "tf", tag: "L3: DSS Focus", q: "A Decision Support System is exceptionally well suited for testing hypothetical 'what if' business scenarios.", a: true },
+        { id: 90, type: "id", tag: "L3: System Specs", q: "What management system is designed explicitly for top management strategic decisions and uses a drilling-down process?", a: "Executive Support System" },
+        { id: 91, type: "mc", tag: "L3: ESS Mechanics", q: "The process in an ESS that allows a user to navigate from general summary information down to specific data subsets is:", o: ["Reinventing the wheel", "Drilling-down process", "Boolean filtering", "Ruthless document editing"], a: 1 },
+        { id: 92, type: "mc", tag: "L3: ESS Scope", q: "An Executive Support System accesses all of the following channels EXCEPT:", o: ["Internal databases", "External databases", "User-created databases and mailboxes", "Uncontrolled paper floor plans from adjacent companies"], a: 3 },
+        { id: 93, type: "mc", tag: "L3: Advanced Core", q: "Which support system mimics the precise analytical reasoning of a human expert to recommend concrete actions?", o: ["Management Information System", "Expert systems", "Knowledge Management Systems", "Free Text Search Engines"], a: 1 },
+        { id: 94, type: "mc", tag: "L3: Advanced Core", q: "Systems designed to organize, store, and share the collective knowledge assets of a business firm are:", o: ["Transaction logs", "Knowledge Management Systems", "Metasearch frameworks", "Advanced text fields"], a: 1 },
+        { id: 95, type: "tf", tag: "L3: System Rules", q: "The output quality of any formal management support system is only as good as the input data quality.", a: true },
+        { id: 96, type: "mc", tag: "L3: Horizon Check", q: "Operational decision time horizons typically cover what period?", o: ["Years to decades", "Days or weeks", "Months to quarters exclusively", "Permanent corporate lifetimes"], a: 1 },
+        { id: 97, type: "tf", tag: "L3: Middle Managers", q: "Tactical decisions are primarily the responsibility of top executive board members.", a: false },
+        { id: 98, type: "mc", tag: "L3: Symptom Trap", q: "Focusing on surface symptoms instead of root causes in a business framework is an error regarding:", o: ["Espoused internal theory design", "The principle of cause and effect", "Drilling-down navigation paths", "Email etiquette code execution"], a: 1 },
+        { id: 99, type: "tf", tag: "L3: Tactical Context", q: "A toy shop timing its promotional push is managing a medium-term tactical decision.", a: true },
+        { id: 100, type: "mc", tag: "L3: MIS Database", q: "The underlying database of a Management Information System (MIS) is populated directly from:", o: ["Metasearch engine query arrays", "Transaction processing systems", "Natural language ask boards", "Personal explicit custom files"], a: 1 },
+        { id: 101, type: "tf", tag: "L3: Tiers", q: "Decision support systems (DSS) can be effectively utilized for both tactical and strategic business management tiers.", a: true },
+        { id: 102, type: "id", tag: "L3: Alternate Name", q: "What is the alternate common name for Executive Support Systems?", a: "Executive Information Systems" },
+
+        // LESSON 4: 103 to 135
+        { id: 103, type: "mc", tag: "L4: Web Tools", q: "Digital tools that respond to information requests by searching the Web against a virtual database are:", o: ["Appendix files", "Search engines", "Intelligent bot templates", "BCC distribution systems"], a: 1 },
+        { id: 104, type: "tf", tag: "L4: Index Term", q: "Search engines are also referred to as indexes because they act like large indexes to parts of the Web.", a: true },
+        { id: 105, type: "mc", tag: "L4: Search Output", q: "The set of results retrieved by a search tool from its virtual database is known as:", o: ["Hits", "Tacit configurations", "Aggregated matrices", "Drill-down fields"], a: 0 },
+        { id: 106, type: "mc", tag: "L4: Tool Categories", q: "What are the four basic types of web search tools outlined in Lesson 4?", o: ["Internal, External, Hard, Soft", "Free Text, Index-Based Directories, Metasearch, Natural Language", "Google, Yahoo, Metacrawler, AskJeeves formats", "Alphanumeric, Boolean, Robotic, Intelligent"], a: 1 },
+        { id: 107, type: "mc", tag: "L4: Free Text Specs", q: "Free text search engines are limited because they do not search the entire Web—only pages existing in:", o: ["The user's local bookmark list", "The engine's pre-compiled index", "Verified academic medical directories", "The transaction system ledger file"], a: 1 },
+        { id: 108, type: "id", tag: "L4: Software Robots", q: "What is the alternate common name for the automated computer software robots that compile free text engine indexes?", a: "Spiders" },
+        { id: 109, type: "mc", tag: "L4: Tool Examples", q: "Which pair are prime examples of free text search engines compiled by automated software robots?", o: ["Yahoo and Omni", "Google and Alta Vista", "Metacrawler and Dogpile", "AskJeeves and Virtual Library"], a: 1 },
+        { id: 110, type: "tf", tag: "L4: Free Text Pitfalls", q: "A key limitation of free text search engines is the retrieval of irrelevant hits due to homonyms (e.g., 'cranes').", a: true },
+        { id: 111, type: "mc", tag: "L4: Free Text Pitfalls", q: "Missing pages about 'yachts' when a user types in a search query for 'boats' is a limitation of:", o: ["Advanced search operators", "Missing synonyms", "Natural language translation", "Directory human checking"], a: 1 },
+        { id: 112, type: "mc", tag: "L4: Directories", q: "Classified directories are search tools where who selects, evaluates, and catalogues pages manually?", o: ["Automated crawler software robots", "Human beings", "Intelligent agent bots", "Executive support systems"], a: 1 },
+        { id: 113, type: "mc", tag: "L4: Tool Examples", q: "Which platform stands out as the most notable classic example of a human-catalogued index or directory?", o: ["Alta Vista", "Google", "Yahoo", "Metacrawler"], a: 2 },
+        { id: 114, type: "tf", tag: "L4: Directory Structure", q: "Directories allow users to systematically search or browse through hierarchical categories (e.g., Entertainment -> Movies).", a: true },
+        { id: 115, type: "id", tag: "L4: Node Gateways", q: "What specific web directory address functions as a verified gateway for medical information?", a: "www.omni.ac.uk" },
+        { id: 116, type: "id", tag: "L4: Node Gateways", q: "What specific web address contains the comprehensive directory list known as the Virtual Library?", a: "www.vlib.org" },
+        { id: 117, type: "mc", tag: "L4: Metasearch", q: "Specialized tools that do not maintain their own index but submit queries to several external search tools at once are:", o: ["Free text engines", "Metasearch engines", "Natural language boards", "Human directory folders"], a: 1 },
+        { id: 118, type: "mc", tag: "L4: Tool Examples", q: "Identify two prominent examples of metasearch engines explicitly named in Lesson 4.", o: ["Google and Alta Vista", "Metacrawler and Dogpile", "Yahoo and Omni", "AskJeeves and HotBot"], a: 1 },
+        { id: 119, type: "tf", tag: "L4: Natural Language", q: "Natural language search engines require rigid keyword sets rather than conversational phrases.", a: false },
+        { id: 120, type: "mc", tag: "L4: Tool Examples", q: "Which search tool is highlighted as the classic historical example of a natural language engine?", o: ["Dogpile", "Alta Vista", "AskJeeves", "Yahoo"], a: 2 },
+        { id: 121, type: "id", tag: "L4: Feature Specs", q: "What type of search fields should users leverage to make web results highly specific and completely avoid false drops?", a: "Advanced search" },
+        { id: 122, type: "mc", tag: "L4: Feature Specs", q: "Advanced search fields fundamentally support which set of logical query operators?", o: ["ADD, SUB, DIV", "AND, OR, NOT", "GET, PUT, POST", "IF, THEN, ELSE"], a: 1 },
+        { id: 123, type: "tf", tag: "L4: Bookmarking", q: "Bookmarking resolves the challenge of finding info a second time by organizing links into custom folders.", a: true },
+        { id: 124, type: "mc", tag: "L4: Smart Software", q: "Which author team in 2000 specified that intelligent agents can learn user preferences and make choices without direct instruction?", o: ["Simpson and Prusak", "Edmunds and Morris", "Bawden et al.", "Argyris and Schön"], a: 1 },
+        { id: 125, type: "id", tag: "L4: Alternate Term", q: "What is the common shorter term for intelligent agents that learn preferences over time?", a: "Bots" },
+        { id: 126, type: "tf", tag: "L4: Spiders", q: "Spiders are human beings hired to manually type web catalog categories into Yahoo folders.", a: false },
+        { id: 127, type: "mc", tag: "L4: Query Match", q: "A user typing 'Who won the World Cup in 1998?' is demonstrating the functional input style of which engine?", o: ["Free text index engine", "Directory structural link", "Natural language search engine", "Metasearch parallel script"], a: 127 }, // Handled as index 2 (AskJeeves style)
+        { id: 127, type: "mc", tag: "L4: Query Match", q: "A user typing 'Who won the World Cup in 1998?' is using which tool type?", o: ["Boolean index tool", "Metasearch script array", "Natural language search engine", "Human-sorted structural folder"], a: 2 },
+        { id: 128, type: "tf", tag: "L4: Hits", q: "Hits are the literal errors generated when a Management Information System crashes.", a: false },
+        { id: 129, type: "mc", tag: "L4: OMNI Target", q: "The specialized address www.omni.ac.uk is targeted at verifying content within which specific discipline?", o: ["Cinematic entertainment", "Medical science data", "Global financial tracking", "Engineering blueprints"], a: 1 },
+        { id: 130, type: "tf", tag: "L4: Synonyms", q: "Free text tools are excellent at automatically identifying missing synonyms without human intervention.", a: false },
+        { id: 131, type: "mc", tag: "L4: Parallel Queries", q: "Metasearch engines pass user queries out to external search tools at:", o: ["Random variable monthly intervals", "The exact same time", "Delayed operational horizons", "The strategic discretion of top management"], a: 1 },
+        { id: 132, type: "tf", tag: "L4: Bots", q: "Intelligent agents require repetitive human commands to execute every single web retrieval task.", a: false },
+        { id: 133, type: "mc", tag: "L4: Directory Browsing", q: "Navigating through 'Entertainment' then clicking 'Movies' is an action associated with:", o: ["Free text automated crawlers", "Index-based search directories", "Metasearch parallel scripts", "Boolean command lines"], a: 1 },
+        { id: 134, type: "tf", tag: "L4: Virtual Databases", q: "Search engine hits are retrieved directly from a live scan of the global internet, not a pre-compiled virtual database.", a: false },
+        { id: 135, type: "id", tag: "L4: Year Check", q: "In what year did Edmunds and Morris publish their study concerning intelligent agents and software bots?", a: "2000" },
+
+        // LESSON 5: 136 to 168
+        { id: 136, type: "id", tag: "L5: Condition Specs", q: "What condition occurs when received info becomes a hindrance rather than a help, even though it is potentially useful?", a: "Information overload" },
+        { id: 137, type: "mc", tag: "L5: Impact Analysis", q: "Feeling completely overwhelmed, out of control, and faced with unmanageable volumes represents what type of impact?", o: ["Technical operational error", "Psychological impact of overload", "Strategic administrative triumph", "Soft quantitative metric shift"], a: 1 },
+        { id: 138, type: "mc", tag: "L5: Impact Analysis", q: "Feelings of helplessness that directly damage employee physical/mental health and organizational efficiency are:", o: ["Managerial time-management rules", "Organizational impacts of overload", "Website auditing guidelines", "Corporate email etiquette achievements"], a: 1 },
+        { id: 139, type: "tf", tag: "L5: Desk Status", q: "Some managers keep a piled up in-tray and a cluttered desk as a social status symbol to look busy and important.", a: true },
+        { id: 140, type: "mc", tag: "L5: Attributions", q: "Who argued in 1995 that the value of information can only be measured in terms of concrete benefit derived from use?", o: ["Argyris and Schön", "Simpson and Prusak", "Edmunds and Morris", "Bawden et al."], a: 1 },
+        { id: 141, type: "mc", tag: "L5: Universal Elements", q: "Which universal evaluation element measures data validity and the degree of confidence you place in its accuracy?", o: ["Truth", "Scarcity", "Guidance", "Accessibility"], a: 0 },
+        { id: 142, type: "mc", tag: "L5: Universal Elements", q: "What universal element tracks the financial or competitive value of info being new or unavailable to competitors?", o: ["Truth", "Scarcity", "Guidance", "Weight"], a: 1 },
+        { id: 143, type: "mc", tag: "L5: Universal Elements", q: "The extent to which incoming information clearly points the way to what action needs to be taken defines:", o: ["Truth", "Accessibility", "Guidance", "Weight"], a: 2 },
+        { id: 144, type: "mc", tag: "L5: Universal Elements", q: "Immediate availability of info to potential users when needed, provided in understandable and usable formats, is:", o: ["Scarcity", "Guidance", "Accessibility", "Weight"], a: 2 },
+        { id: 145, type: "mc", tag: "L5: Universal Elements", q: "The capacity of information to prompt recipients to treat it seriously enough to act on it is:", o: ["Truth", "Guidance", "Accessibility", "Weight"], a: 3 },
+        { id: 146, type: "tf", tag: "L5: Weight", q: "The 'Weight' element of information is heavily tied to credibility, authority, and the status of the source.", a: true },
+        { id: 147, type: "mc", tag: "L5: Web Audits", q: "When an evaluation checklist asks 'Is the purpose of the site clear?', it is evaluating which element?", o: ["Guidance", "Accessibility", "Weight", "Scarcity"], a: 0 },
+        { id: 148, type: "mc", tag: "L5: Web Audits", q: "Checking whether site contact details are easy to locate is an audit application for which element?", o: ["Truth", "Scarcity", "Accessibility", "Weight"], a: 2 },
+        { id: 149, type: "mc", tag: "L5: Web Audits", q: "Verifying whether the parent institution responsible for a website has an established reputation checks:", o: ["Guidance", "Accessibility", "Weight", "Truth"], a: 2 },
+        { id: 150, type: "id", tag: "L5: Overload Mitigation", q: "Who divided information overload mitigation techniques into managerial and technical categories in 1999?", a: "Bawden et al." },
+        { id: 151, type: "mc", tag: "L5: Managerial Rules", q: "What is the classic time-management rule regarding the physical handling of document sheets?", o: ["Copy sheets to all corporate mailboxes", "Handle a piece of paper only once", "Route paper sheets to information gatekeepers", "Place all paper data inside a long appendix section"], a: 1 },
+        { id: 152, type: "tf", tag: "L5: Overload Prevention", q: "To effectively avoid overload, you should proactively subscribe to as many newsgroups as possible.", a: false },
+        { id: 153, type: "id", tag: "L5: Etiquette Source", q: "What body developed the corporate email etiquette Code of Practice highlighted in Lesson 5?", a: "European Forum for Electronic Business" },
+        { id: 154, type: "mc", tag: "L5: Etiquette Rules", q: "How should explicit action requests be routed in a corporate email according to the code of practice?", o: ["Broadcast to a general external distribution group", "Restrict action requests to one recipient while copying (cc) others", "Leave action requests completely anonymous", "Carbon copy the query string to competitor sites"], a: 1 },
+        { id: 155, type: "tf", tag: "L5: Message Length", q: "Corporate email etiquette guidelines demand that email messages should be kept highly brief.", a: true },
+        { id: 156, type: "mc", tag: "L5: Etiquette Rules", q: "What field should be utilized when sending an email message to multiple external recipients to keep size small?", o: ["To", "CC", "BCC (Blind Carbon Copy)", "Urgent flag row"], a: 2 },
+        { id: 157, type: "tf", tag: "L5: Risk Factors", q: "Currency symbols run zero formatting corruption risks during cross-border digital system transmissions.", a: false },
+        { id: 158, type: "mc", tag: "L5: Etiquette Rules", q: "How should the digital 'Urgent' flag marker be managed in corporate correspondence systems?", o: ["Used constantly on every item for system safety", "Used sparingly, or its impact will be lost", "Assigned only to soft qualitative opinion entries", "Banned entirely from modern enterprise communication"], a: 1 },
+        { id: 159, type: "tf", tag: "L5: Too Much Info", q: "A fear of missing out on vital info known to colleagues is a driving reason why managers collect too much data.", a: true },
+        { id: 160, type: "mc", tag: "L5: Technical Solutions", q: "Automated ranking systems, software agents, and customized layout filters are classified as what mitigation type?", o: ["Managerial time-management options", "Technical mitigation techniques", "Formal human directory gateways", "Tacit individual learning stages"], a: 1 },
+        { id: 161, type: "tf", tag: "L5: Overload Hindrance", q: "Information overload involves data that is inherently useless to the company from the very beginning.", a: false },
+        { id: 162, type: "mc", tag: "L5: In-Tray Culture", q: "A piled up in-tray culture within an office workspace represents an organizational issue related to:", o: ["Advanced search operators", "Information overload behaviors", "Drilling-down navigation logic", "Active documentation styles"], a: 1 },
+        { id: 163, type: "tf", tag: "L5: Simpson Value", q: "Simpson and Prusak (1995) tied information value directly to operational receipt counts.", a: false },
+        { id: 164, type: "id", tag: "L5: Year Check", q: "In what year did Simpson and Prusak release their publication concerning the measurement of information value?", a: "1995" },
+        { id: 165, type: "id", tag: "L5: Year Check", q: "In what year did Bawden et al. compile their dual categorization of overload mitigation methods?", a: "1999" },
+        { id: 166, type: "tf", tag: "L5: Title Etiquette", q: "Email etiquette states that subject fields should feature meaningful titles.", a: true },
+        { id: 167, type: "mc", tag: "L5: Junk Rules", q: "What is the recommended managerial rule for handling incoming electronic junk or spam messages?", o: ["Forward it to adjacent department chairs", "Delete junk instantly", "Store it inside a formal database system", "Analyze its vocabulary for semantic variations"], a: 1 },
+        { id: 168, type: "tf", tag: "L5: Availability", q: "The evaluation element 'Accessibility' measures the competitive scarcity of corporate data items.", a: false },
+
+        // LESSON 6: 169 to 200
+        { id: 169, type: "tf", tag: "L6: Efficiencies", q: "Clear and unambiguous written instructions save operational time and yield clear business actions.", a: true },
+        { id: 170, type: "mc", tag: "L6: Legal Profiles", q: "In the event of an enterprise legal dispute or tribunal, written reports functions as absolute:", o: ["Tacit conceptual knowledge maps", "Evidence in an employment tribunal or court of law", "BCC distribution text sheets", "Jargon indicators for automated spiders"], a: 1 },
+        { id: 171, type: "mc", tag: "L6: Attributions", q: "Who highlighted in 1997 that a persuasive writing style is the most effective way to get people to accept your views?", o: ["Andrew Leigh", "David Kolb", "H D Clifton", "Simpson and Prusak"], a: 0 },
+        { id: 172, type: "mc", tag: "L6: Planning Pillars", q: "What are the three pillars of document planning outlined by Andrew Leigh?", o: ["Information, Data, Knowledge", "Purpose, Readers, and Structure", "Active voice, Passive voice, Tone", "Title page, Content layout, Appendix arrays"], a: 1 },
+        { id: 173, type: "mc", tag: "L6: Planning Pillars", q: "Defining exactly why a business document is being drafted and what concrete outcome is expected satisfies:", o: ["Purpose", "Readers", "Structure", "Style"], a: 0 },
+        { id: 174, type: "mc", tag: "L6: Planning Pillars", q: "Analyzing the target audience's current knowledge baseline and expectations relates to which pillar?", o: ["Purpose", "Readers", "Structure", "Format"], a: 1 },
+        { id: 175, type: "mc", tag: "L6: Planning Pillars", q: "Organizing data logically, prioritizing findings, and indicating clear next actions relates to:", o: ["Purpose", "Readers", "Structure", "Jargon"], a: 2 },
+        { id: 176, type: "mc", tag: "L6: Style Rules", q: "When refining document language style configurations, you should prioritize using:", o: ["Passive language options", "Active language over passive", "Double negative phrases", "Extensive technical jargon sets"], a: 1 },
+        { id: 177, type: "tf", tag: "L6: Style Rules", q: "Authors should avoid confusing double negatives and utilize structured bullet lists.", a: true },
+        { id: 178, type: "tf", tag: "L6: Style Rules", q: "You should edit ruthlessly to cut phrases that add absolutely nothing to the document.", a: true },
+        { id: 179, type: "mc", tag: "L6: Tone Pitfalls", q: "Identify the specific toxic tone pitfall in: 'I want this revised and on my desk by 8.30am tomorrow – or else.'", o: ["Patronizing", "Aggressive", "Dismissive", "Critical"], a: 1 },
+        { id: 180, type: "mc", tag: "L6: Tone Pitfalls", q: "The phrase 'I realize that your experience of this process isn’t as extensive as mine. However...' represents:", o: ["Aggressive", "Patronizing", "Dismissive", "Active"], a: 1 },
+        { id: 181, type: "mc", tag: "L6: Tone Pitfalls", q: "Completely minimizing or ignoring the valid input and operational perspectives of other personnel is:", o: ["Aggressive", "Patronizing", "Dismissive", "Critical"], a: 2 },
+        { id: 182, type: "mc", tag: "L6: Tone Pitfalls", q: "Overly focusing on performance failures without offering constructive solutions represents which toxic tone?", o: ["Aggressive", "Patronizing", "Dismissive", "Critical"], a: 3 },
+        { id: 183, type: "mc", tag: "L6: Presentation", q: "Where should you place heavy, extensive blocks of raw data so they do not disrupt narrative flow?", o: ["On the front cover title line", "In the introduction row", "In an appendix", "Inside an external BCC file loop"], a: 2 },
+        { id: 184, type: "mc", tag: "L6: Layout Requirements", q: "Long reports or corporate proposals must feature which elements before the main body text begins?", o: ["Bullet lists and double negatives", "A title page and a table of contents", "An urgent flag marker and software agents", "An index gateway category directory map"], a: 1 },
+        { id: 185, type: "id", tag: "L6: Year Check", q: "In what year did Andrew Leigh publish his strategic frameworks regarding persuasive writing styles?", a: "1997" },
+        { id: 186, type: "tf", tag: "L6: Precedents", q: "Clear written documentation helps build historical corporate precedents within an enterprise.", a: true },
+        { id: 187, type: "mc", tag: "L6: Assertive Alternative", q: "Instead of using an aggressive tone framework, a manager should aim to communicate in a style that is:", o: ["Patronizing", "Dismissive", "Assertive", "Passive"], a: 2 },
+        { id: 188, type: "tf", tag: "L6: Jargon Controls", q: "Unnecessary technical jargon should be added extensively to everyday business instructions to increase text length.", a: false },
+        { id: 189, type: "mc", tag: "L6: Narrative Flow", q: "Disruptions to the narrative reading flow of a major report are minimized by offloading raw metric sets to:", o: ["The table of contents", "An appendix section", "The primary title summary block", "An informal email CC line"], a: 1 },
+        { id: 190, type: "tf", tag: "L6: Structural Control", q: "The 'Structure' pillar of document planning handles choosing what explicit data assets to include or omit.", a: true },
+        { id: 191, type: "mc", tag: "L6: Persuasion Logic", q: "According to Andrew Leigh, developing a persuasive writing style is the most effective way to encourage people to:", o: ["Experience information overload conditions", "Accept your views", "Bypass official management information systems", "Use free text indexing robots"], a: 1 },
+        { id: 192, type: "tf", tag: "L6: Tribunals", q: "Written documentation has zero structural validity during formal employment tribunal investigations.", a: false },
+        { id: 193, type: "mc", tag: "L6: Layout Features", q: "Version control metrics for long reports are supported by adding which starting components?", o: ["Appendix sections", "A title page and table of contents", "Active conversational phrases", "BCC distribution lists"], a: 1 },
+        { id: 194, type: "tf", tag: "L6: Readers Pillar", q: "The 'Readers' pillar focuses strictly on identifying your own internal behavioral mental maps.", a: false },
+        { id: 195, type: "mc", tag: "L6: Tone Analysis", q: "Refusing to acknowledge a subordinate's valid performance observation is an error of what tone category?", o: ["Aggressive", "Patronizing", "Dismissive", "Structured"], a: 2 },
+        { id: 196, type: "tf", tag: "L6: Phrases Check", q: "Hanging onto a beautiful phrase that delivers zero functional data value is highly recommended.", a: false },
+        { id: 197, type: "mc", tag: "L6: Instruction Form", q: "Operational errors and wasted time are avoided when written instructions are completely clear and:", o: ["Passive", "Unambiguous", "Jargon-heavy", "Tacit"], a: 1 },
+        { id: 198, type: "tf", tag: "L6: Action Items", q: "Indicating explicit next actions clearly is a function managed under the 'Structure' planning pillar.", a: true },
+        { id: 199, type: "id", tag: "L6: Planning Author", q: "Who authored the book defining Purpose, Readers, and Structure as the core pillars of document creation?", a: "Andrew Leigh" },
+        { id: 200, type: "tf", tag: "L6: Complete Verification", q: "A structured bullet list can be utilized within documentation layouts to improve readability and clarity.", a: true }
+    ];
+
+    let examList = [];
+    let score = 0;
+    let completed = 0;
+
+    function mixArray(arr) {
+        let clean = [...arr];
+        for (let i = clean.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [clean[i], clean[j]] = [clean[j], clean[i]];
+        }
+        return clean;
+    }
+
+    function startCompleteRealTimeExam() {
+        document.getElementById('study-panel').classList.remove('active');
+        document.getElementById('exam-panel').classList.add('active');
+        document.getElementById('tracker-bar').style.display = 'flex';
+        window.scrollTo(0,0);
+
+        examList = mixArray(masterPool);
+        buildInteractiveSheet();
+    }
+
+    function buildInteractiveSheet() {
+        const root = document.getElementById('quiz-root');
+        root.innerHTML = '';
+
+        examList.forEach((item, index) => {
+            let itemHTML = `<div class="item-card" id="card-${index}">`;
+            itemHTML += `<span class="item-tag">${item.tag} &bull; Question ${index + 1} of 200</span>`;
+            itemHTML += `<p class="item-text">${item.q}</p>`;
+
+            if (item.type === "mc") {
+                itemHTML += `<div class="options-group" id="group-${index}">`;
+                item.o.forEach((text, choiceIdx) => {
+                    itemHTML += `
+                        <label class="option-item">
+                            <input type="radio" name="input-${index}" value="${choiceIdx}" onclick="evaluateChoice(${index}, ${choiceIdx}, ${item.a})">
+                            <span>${text}</span>
+                        </label>
+                    `;
+                });
+                itemHTML += `</div>`;
+            } 
+            else if (item.type === "tf") {
+                itemHTML += `
+                    <div class="options-group" id="group-${index}">
+                        <label class="option-item"><input type="radio" name="input-${index}" value="true" onclick="evaluateChoice(${index}, true, ${item.a})"><span>True</span></label>
+                        <label class="option-item"><input type="radio" name="input-${index}" value="false" onclick="evaluateChoice(${index}, false, ${item.a})"><span>False</span></label>
+                    </div>
+                `;
+            } 
+            else if (item.type === "id") {
+                itemHTML += `
+                    <div class="text-container" id="group-${index}">
+                        <input type="text" class="text-field" id="field-${index}" placeholder="Type exact term...">
+                        <button class="verify-btn" onclick="evaluateText(${index}, '${item.a}')">Verify</button>
+                    </div>
+                `;
+            }
+
+            itemHTML += `
+                <div class="feedback-box pos">✓ TAMA! Mahusay at tumpak ang iyong sagot.</div>
+                <div class="feedback-box neg" id="remedy-${index}">✗ MALI.</div>
+            </div>`;
+            
+            root.innerHTML += itemHTML;
+        });
+    }
+
+    function evaluateChoice(idx, chosen, correct) {
+        const card = document.getElementById(`card-${idx}`);
+        const group = document.getElementById(`group-${idx}`);
+        
+        group.classList.add('disabled-state');
+        completed++;
+
+        if (chosen === correct) {
+            card.classList.add('correct-card');
+            score++;
+        } else {
+            card.classList.add('incorrect-card');
+            const remedy = document.getElementById(`remedy-${idx}`);
+            let correctStr = (typeof correct === 'boolean') ? (correct ? "True" : "False") : examList[idx].o[correct];
+            remedy.innerHTML = `✗ MALI. Ang tamang sagot ayon sa orihinal mong text ay: <strong>${correctStr}</strong>`;
+        }
+
+        refreshScores();
+    }
+
+    function evaluateText(idx, correctVal) {
+        const card = document.getElementById(`card-${idx}`);
+        const group = document.getElementById(`group-${idx}`);
+        const textIn = document.getElementById('field-' + idx);
+
+        if (textIn.value.trim() === "") return;
+
+        group.classList.add('disabled-state');
+        completed++;
+
+        let uStr = textIn.value.trim().toLowerCase();
+        let cStr = correctVal.toLowerCase();
+        
+        let isRight = (uStr === cStr || cStr.includes(uStr) && uStr.length > 4);
+
+        if (isRight) {
+            card.classList.add('correct-card');
+            score++;
+        } else {
+            card.classList.add('incorrect-card');
+            const remedy = document.getElementById(`remedy-${idx}`);
+            remedy.innerHTML = `✗ MALI. Ang tamang sagot ayon sa orihinal mong text ay: <strong>${correctVal}</strong>`;
+        }
+
+        refreshScores();
+    }
+
+    function refreshScores() {
+        document.getElementById('count-answered').innerText = completed;
+        document.getElementById('live-score').innerText = score;
+
+        if (completed === 200) {
+            document.getElementById('summary-btn').style.display = 'block';
+        }
+    }
+
+    function showTerminalReport() {
+        document.getElementById('exam-panel').classList.remove('active');
+        document.getElementById('tracker-bar').style.display = 'none';
+        document.getElementById('result-panel').classList.add('active');
+        window.scrollTo(0,0);
+
+        document.getElementById('final-score-display').innerText = `${score} / 200`;
+        
+        let ratio = score / 200;
+        let critique = "";
+        if (ratio >= 0.90) critique = "Napakahusay! Kabisado mo nang buong-buo ang bawat sulok ng Information Management reviewer na ito.";
+        else if (ratio >= 0.75) critique = "Magandang Resulta! Pasado ka sa 200-item benchmarking engine.";
+        else critique = "Kailangan pa ng kaunting repasuhin. Balikan ang Document Study Lounge sa itaas.";
+
+        document.getElementById('final-critique').innerText = critique;
+    }
+</script>
+
+</body>
+</html>
